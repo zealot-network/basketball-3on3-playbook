@@ -9,6 +9,7 @@ export type Resolved = {
   data: unknown;
   viewKey: string;
   version: string;
+  isDefault: boolean;
 };
 
 export class DbUnavailable extends Error {}
@@ -19,6 +20,7 @@ type Row = {
   view_key: string;
   data: unknown;
   version: string;
+  is_default: boolean;
 };
 
 /**
@@ -33,7 +35,7 @@ export async function resolveKey(key: string): Promise<Resolved | null> {
   let rows: Row[];
   try {
     rows = (await sql()`
-      SELECT id, edit_key, view_key, data, updated_at::text AS version
+      SELECT id, edit_key, view_key, data, updated_at::text AS version, is_default
       FROM playbooks
       WHERE edit_key = ${key} OR view_key = ${key}
       LIMIT 1
@@ -51,7 +53,45 @@ export async function resolveKey(key: string): Promise<Resolved | null> {
     data: row.data,
     viewKey: row.view_key,
     version: row.version,
+    isDefault: row.is_default,
   };
+}
+
+/** The playbook the homepage shows — the coach's own plays. */
+export async function getDefault(): Promise<Resolved | null> {
+  let rows: Row[];
+  try {
+    rows = (await sql()`
+      SELECT id, edit_key, view_key, data, updated_at::text AS version, is_default
+      FROM playbooks
+      WHERE is_default
+      LIMIT 1
+    `) as unknown as Row[];
+  } catch (cause) {
+    throw new DbUnavailable('default playbook lookup failed', { cause });
+  }
+  const row = rows[0];
+  if (!row) return null;
+  return {
+    id: row.id,
+    mode: 'edit',
+    data: row.data,
+    viewKey: row.view_key,
+    version: row.version,
+    isDefault: true,
+  };
+}
+
+/** The edit key of the default playbook, for the unlocked homepage editor. */
+export async function getDefaultEditKey(): Promise<string | null> {
+  try {
+    const rows = (await sql()`
+      SELECT edit_key FROM playbooks WHERE is_default LIMIT 1
+    `) as unknown as { edit_key: string }[];
+    return rows[0]?.edit_key ?? null;
+  } catch (cause) {
+    throw new DbUnavailable('default playbook lookup failed', { cause });
+  }
 }
 
 export type SaveResult =

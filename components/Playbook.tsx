@@ -13,12 +13,21 @@ export default function Playbook({
   initialVersion,
   readOnly,
   viewKey,
+  shareHref,
+  unlockHref,
+  newHref,
 }: {
   playKey: string;
   initialStore: unknown;
   initialVersion: string;
   readOnly: boolean;
   viewKey?: string;
+  /** Override the link handed to the team (the homepage shares itself). */
+  shareHref?: string;
+  /** Where a coach goes to enter the code (read-only homepage only). */
+  unlockHref?: string;
+  /** Where a visiting coach can start their own playbook. */
+  newHref?: string;
 }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const handleRef = useRef<PlaybookHandle | null>(null);
@@ -227,7 +236,9 @@ export default function Playbook({
   }, [playKey, readOnly]);
 
   const copyShare = useCallback(async () => {
-    const url = `${window.location.origin}/v/${viewKey}`;
+    const url = shareHref
+      ? new URL(shareHref, window.location.origin).href
+      : `${window.location.origin}/v/${viewKey}`;
     try {
       await navigator.clipboard.writeText(url);
       setCopied(true);
@@ -235,7 +246,7 @@ export default function Playbook({
     } catch {
       setCopied(false);
     }
-  }, [viewKey]);
+  }, [viewKey, shareHref]);
 
   const status: Record<SaveState, string> = {
     idle: 'Synced',
@@ -251,7 +262,17 @@ export default function Playbook({
 
       <div className="statusbar">
         {readOnly ? (
-          <span className="statustext viewonly">View only — the coach edits this playbook</span>
+          <>
+            <span className="statustext viewonly">
+              {unlockHref ? 'Team playbook — tap Run to watch a play' : 'View only — the coach edits this playbook'}
+            </span>
+            {unlockHref && (
+              <span className="homelinks">
+                <a href={unlockHref}>Coach code</a>
+                {newHref && <a href={newHref}>Start your own</a>}
+              </span>
+            )}
+          </>
         ) : (
           <>
             <span className={`dot ${saveState}`} aria-hidden="true" />
@@ -277,16 +298,24 @@ export default function Playbook({
             </p>
             <input
               readOnly
-              value={typeof window !== 'undefined' ? `${window.location.origin}/v/${viewKey}` : ''}
+              value={
+                typeof window !== 'undefined'
+                  ? shareHref
+                    ? new URL(shareHref, window.location.origin).href
+                    : `${window.location.origin}/v/${viewKey}`
+                  : ''
+              }
               onFocus={(e) => e.currentTarget.select()}
             />
             <div className="sharebtns">
               <button className="primary" onClick={copyShare}>
                 {copied ? 'Copied ✓' : 'Copy link'}
               </button>
-              <a className="openview" href={`/v/${viewKey}`} target="_blank" rel="noreferrer">
-                Open player view
-              </a>
+              {!shareHref && (
+                <a className="openview" href={`/v/${viewKey}`} target="_blank" rel="noreferrer">
+                  Open player view
+                </a>
+              )}
               <button onClick={() => setShowShare(false)}>Close</button>
             </div>
           </div>

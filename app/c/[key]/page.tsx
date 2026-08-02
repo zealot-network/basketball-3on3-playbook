@@ -10,8 +10,6 @@ export const dynamic = 'force-dynamic';
 export default async function CoachPage({ params }: { params: Promise<{ key: string }> }) {
   const { key } = await params;
 
-  if (!(await isUnlocked())) return <AdminGate />;
-
   let found;
   try {
     found = await resolveKey(key);
@@ -23,6 +21,10 @@ export default async function CoachPage({ params }: { params: Promise<{ key: str
   // A view key must never open the editor.
   if (!found || found.mode !== 'edit') notFound();
 
+  // The default (public) playbook additionally needs the coach code; every
+  // other playbook is owned by its secret edit link alone.
+  if (found.isDefault && !(await isUnlocked())) return <AdminGate />;
+
   return (
     <Playbook
       playKey={key}
@@ -30,6 +32,7 @@ export default async function CoachPage({ params }: { params: Promise<{ key: str
       initialVersion={found.version}
       readOnly={false}
       viewKey={found.viewKey}
+      shareHref={found.isDefault ? '/' : undefined}
     />
   );
 }

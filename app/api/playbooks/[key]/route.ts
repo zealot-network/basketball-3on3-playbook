@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { resolveKey, savePlaybook, DbUnavailable } from '@/lib/playbooks';
+import { isUnlocked } from '@/lib/admin';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -39,6 +40,13 @@ export async function PUT(req: Request, ctx: { params: Promise<{ key: string }> 
 
   let result;
   try {
+    const target = await resolveKey(key);
+    // The coach's own (default) playbook is public to view, so its edits are
+    // additionally gated by the coach code. Other coaches' playbooks are
+    // protected by their secret edit links alone.
+    if (target?.isDefault && !(await isUnlocked())) {
+      return NextResponse.json({ error: 'locked' }, { status: 401 });
+    }
     result = await savePlaybook(key, body?.data, body?.version ?? null);
   } catch (e) {
     if (e instanceof DbUnavailable) {

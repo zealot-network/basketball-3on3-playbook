@@ -11,16 +11,22 @@ Live at **https://basketball-3on3.vercel.app**.
 
 ## How access works
 
-There are no accounts. Access is by secret link, plus one server-side code for coaching:
+There are no accounts. The homepage **is** the team's playbook — public, anyone can open
+it and run the plays. One server-side code gates editing it, and visiting coaches can
+spin up playbooks of their own:
 
-| Link | Who | Can |
-|------|-----|-----|
-| `/c/<editKey>` | Coach (requires the coach code once per device) | Edit, run, share |
-| `/v/<viewKey>` | Players, parents — no code needed | Watch plays run |
+| URL | Who | Can |
+|-----|-----|-----|
+| `/` | Anyone | Watch the team's plays run |
+| `/coach` | The coach (enter the code once per device) | Turns `/` into the editor |
+| `/new` | Any visiting coach — no code | Start or import their own playbook |
+| `/c/<editKey>` | Owner of that playbook (secret link) | Edit it |
+| `/v/<viewKey>` | Anyone with that link | Watch it |
 
 The coach code is **not in this repository**. It lives in the `ADMIN_CODE` environment
 variable on the server, is checked server-side with rate limiting, and the session cookie
-stores only an HMAC derived from it.
+stores only an HMAC derived from it. The code guards only the homepage playbook; other
+playbooks are owned by their secret edit links.
 
 ## Stack
 
@@ -42,6 +48,7 @@ npx vercel integration add neon        # provisions Postgres + env vars
 npx vercel env pull .env.local --yes
 node scripts/init-db.mjs               # creates tables
 node scripts/migrate-indexes.mjs       # unique key indexes
+node scripts/migrate-default.mjs       # creates the public homepage playbook
 npx vercel env add ADMIN_CODE production   # pick your coach code
 npm run dev
 ```

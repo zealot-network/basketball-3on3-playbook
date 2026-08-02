@@ -1,18 +1,24 @@
 import { NextResponse } from 'next/server';
 import { sql } from '@/lib/db';
 import { makeId, makeKey } from '@/lib/keys';
-import { isUnlocked } from '@/lib/admin';
+import { limit, ipOf } from '@/lib/ratelimit';
 import { seedData, validStore } from '@/lib/playbook-data';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-// Create a playbook. Optionally seeded with an imported backup. Coach-only:
-// the landing page is behind the code, and this backstops direct API calls.
+// Create a playbook, optionally seeded with an imported backup. Open to any
+// coach — their secret edit link is their ownership. Rate-limited so a script
+// can't fill the database.
 export async function POST(req: Request) {
-  if (!(await isUnlocked())) {
-    return NextResponse.json({ error: 'locked' }, { status: 401 });
+  const gate = limit('create', ipOf(req), 10, 60 * 60 * 1000);
+  if (!gate.allowed) {
+    return NextResponse.json(
+      { error: 'too_many_playbooks', retryAfter: gate.retryAfter },
+      { status: 429 }
+    );
   }
+
   let incoming: unknown = null;
   try {
     const body = await req.json();

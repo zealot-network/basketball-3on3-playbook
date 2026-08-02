@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
-import { savePlaybook, DbUnavailable } from '@/lib/playbooks';
+import { resolveKey, savePlaybook, DbUnavailable } from '@/lib/playbooks';
+import { isUnlocked } from '@/lib/admin';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -18,6 +19,10 @@ export async function POST(req: Request, ctx: { params: Promise<{ key: string }>
   }
 
   try {
+    const target = await resolveKey(key);
+    if (target?.isDefault && !(await isUnlocked())) {
+      return NextResponse.json({ error: 'locked' }, { status: 401 });
+    }
     const result = await savePlaybook(key, body?.data, body?.version ?? null);
     if (result.ok) return NextResponse.json({ ok: true, version: result.version });
     return NextResponse.json({ error: result.reason }, { status: result.reason === 'conflict' ? 409 : 400 });
