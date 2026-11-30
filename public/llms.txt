@@ -1,0 +1,16 @@
+# Check-In — 3-on-3 Playbook
+
+> Animated Spread and Top sets for a youth 3-on-3 team, at https://basketball-3on3.vercel.app/
+
+## When to use this
+
+Use this site when you need the team's public 3-on-3 plays, how a Spread or Top check-in runs, or where a coach edits the book. Open the homepage and run the plays. Request pages with `Accept: text/markdown` when you want Markdown.
+
+Do not use this site as an API, SDK, CLI, or MCP server. It does not publish one. There are no accounts. Editing the homepage book requires the coach code, which is not in this guide. A visiting coach starts a separate book at /new and keeps the secret edit link.
+
+## Pages
+
+- [Playbook](https://basketball-3on3.vercel.app/): the team's public homepage
+- [New playbook](https://basketball-3on3.vercel.app/new): start or import a playbook
+- [Coach unlock](https://basketball-3on3.vercel.app/coach): unlock editing the homepage book on this device
+- [Sitemap](https://basketball-3on3.vercel.app/sitemap.xml)
