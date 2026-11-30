@@ -13,15 +13,26 @@ function markdown(body: string, status: number) {
   return new NextResponse(body, { status, headers: MARKDOWN_HEADERS });
 }
 
+// Files that exist under public/ or app/. A missing image is still a 404.
+const PUBLIC_FILES = new Set([
+  '/favicon.ico',
+  '/file.svg',
+  '/globe.svg',
+  '/llms.txt',
+  '/next.svg',
+  '/sitemap.xml',
+  '/vercel.svg',
+  '/window.svg',
+]);
+
 // Routes and public files the app actually serves. Anything else is a 404.
 function isKnownPath(pathname: string): boolean {
   if (pathname === '/' || pathname === '/coach' || pathname === '/new') return true;
-  if (pathname === '/llms.txt' || pathname === '/sitemap.xml' || pathname === '/favicon.ico') return true;
+  if (PUBLIC_FILES.has(pathname)) return true;
   if (/^\/c\/[^/]+$/.test(pathname) || /^\/v\/[^/]+$/.test(pathname)) return true;
   if (pathname === '/api/unlock' || pathname === '/api/playbooks') return true;
   if (/^\/api\/playbooks\/[^/]+$/.test(pathname)) return true;
   if (/^\/api\/playbooks\/[^/]+\/beacon$/.test(pathname)) return true;
-  if (/^\/[^/]+\.(?:svg|png|jpg|jpeg|gif|webp|ico)$/.test(pathname)) return true;
   return false;
 }
 
